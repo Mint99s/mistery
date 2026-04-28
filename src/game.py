@@ -17,6 +17,18 @@ class GameState:
     WIN = 4
     LEVEL_COMPLETE = 5
 
+def _get_chinese_font(size):
+    font_names = ["simhei", "msyh", "microsoftyahei", "simsun", "nsimsun", "fangsong", "kaiti", "arial"]
+    for name in font_names:
+        try:
+            font = pygame.font.SysFont(name, size)
+            test_surface = font.render("测试", True, WHITE)
+            if test_surface.get_width() > 0:
+                return font
+        except:
+            continue
+    return pygame.font.Font(None, size)
+
 class Game:
     def __init__(self):
         pygame.init()
@@ -25,9 +37,10 @@ class Game:
         pygame.display.set_caption("迷宫逃脱 - Maze Escape")
         
         self.clock = pygame.time.Clock()
-        self.font_large = pygame.font.Font(None, 64)
-        self.font_medium = pygame.font.Font(None, 48)
-        self.font_small = pygame.font.Font(None, 32)
+        
+        self.font_large = _get_chinese_font(64)
+        self.font_medium = _get_chinese_font(48)
+        self.font_small = _get_chinese_font(32)
         
         self.state = GameState.MENU
         self.level = 1
@@ -190,9 +203,8 @@ class Game:
                     if door.locked:
                         if self.player.use_key():
                             door.unlock()
-                            return
-                        else:
-                            return
+                            self.player.move(dx, dy, self.maze)
+                        return
                     else:
                         self.player.move(dx, dy, self.maze)
                         return
