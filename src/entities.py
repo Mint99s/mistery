@@ -43,13 +43,13 @@ class Player(Entity):
         self.health = 1
         self.score = 0
     
-    def move(self, dx, dy, maze):
-        new_x = self.x + dx
-        new_y = self.y + dy
-        
+    def move_to(self, new_x, new_y):
+        self.set_position(new_x, new_y)
+        return True
+    
+    def can_move_to(self, new_x, new_y, maze):
         if 0 <= new_y < len(maze) and 0 <= new_x < len(maze[0]):
             if maze[new_y][new_x] == 1:
-                self.set_position(new_x, new_y)
                 return True
         return False
     

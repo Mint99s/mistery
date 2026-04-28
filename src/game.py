@@ -113,30 +113,6 @@ class Game:
         
         self.player = Player(1, 1)
         
-        key_positions = self._find_suitable_positions(['key'], level)
-        for pos in key_positions:
-            self.keys.append(Key(pos[0], pos[1]))
-            self.maze[pos[1]][pos[0]] = 1
-        
-        door_positions = self._find_suitable_positions(['door'], level)
-        for pos in door_positions:
-            self.doors.append(Door(pos[0], pos[1], locked=True))
-        
-        trap_count = min(level + 1, 5)
-        trap_positions = self._find_suitable_positions(['trap'] * trap_count, level)
-        for pos in trap_positions:
-            self.traps.append(Trap(pos[0], pos[1]))
-        
-        exit_x = len(self.maze[0]) - 2
-        exit_y = len(self.maze) - 2
-        self.exit = Exit(exit_x, exit_y)
-        
-        self.time_limit = max(30, 90 - (level - 1) * 15)
-        self.time_remaining = self.time_limit
-        self.last_time = pygame.time.get_ticks()
-    
-    def _find_suitable_positions(self, items, level):
-        positions = []
         used_positions = set()
         used_positions.add((1, 1))
         used_positions.add((len(self.maze[0]) - 2, len(self.maze) - 2))
@@ -148,13 +124,35 @@ class Game:
                     floor_positions.append((x, y))
         
         random.shuffle(floor_positions)
+        pos_index = 0
         
-        for i, item in enumerate(items):
-            if i < len(floor_positions):
-                positions.append(floor_positions[i])
-                used_positions.add(floor_positions[i])
+        if pos_index < len(floor_positions):
+            pos = floor_positions[pos_index]
+            self.keys.append(Key(pos[0], pos[1]))
+            used_positions.add(pos)
+            pos_index += 1
         
-        return positions
+        if pos_index < len(floor_positions):
+            pos = floor_positions[pos_index]
+            self.doors.append(Door(pos[0], pos[1], locked=True))
+            used_positions.add(pos)
+            pos_index += 1
+        
+        trap_count = min(level + 1, 5)
+        for _ in range(trap_count):
+            if pos_index < len(floor_positions):
+                pos = floor_positions[pos_index]
+                self.traps.append(Trap(pos[0], pos[1]))
+                used_positions.add(pos)
+                pos_index += 1
+        
+        exit_x = len(self.maze[0]) - 2
+        exit_y = len(self.maze) - 2
+        self.exit = Exit(exit_x, exit_y)
+        
+        self.time_limit = max(30, 90 - (level - 1) * 15)
+        self.time_remaining = self.time_limit
+        self.last_time = pygame.time.get_ticks()
     
     def handle_events(self):
         for event in pygame.event.get():
@@ -194,22 +192,24 @@ class Game:
         elif key == pygame.K_RIGHT or key == pygame.K_d:
             dx = 1
         
-        if dx != 0 or dy != 0:
-            new_x = self.player.x + dx
-            new_y = self.player.y + dy
-            
-            for door in self.doors:
-                if door.x == new_x and door.y == new_y:
-                    if door.locked:
-                        if self.player.use_key():
-                            door.unlock()
-                            self.player.move(dx, dy, self.maze)
-                        return
-                    else:
-                        self.player.move(dx, dy, self.maze)
-                        return
-            
-            self.player.move(dx, dy, self.maze)
+        if dx == 0 and dy == 0:
+            return
+        
+        new_x = self.player.x + dx
+        new_y = self.player.y + dy
+        
+        for door in self.doors:
+            if door.x == new_x and door.y == new_y:
+                if door.locked:
+                    if self.player.use_key():
+                        door.unlock()
+                        self.player.move_to(new_x, new_y)
+                else:
+                    self.player.move_to(new_x, new_y)
+                return
+        
+        if self.player.can_move_to(new_x, new_y, self.maze):
+            self.player.move_to(new_x, new_y)
     
     def check_collisions(self):
         player_pos = (self.player.x, self.player.y)
